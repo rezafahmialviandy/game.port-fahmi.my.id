@@ -180,4 +180,4 @@ const gambar = {
       pola:kata && [...kata].map((c, n) => /[a-z]/.test(c) ? ((d.bantu && n === 0) || (hoki[i] > 0 && i !== d.juru && n%2 === 0) ? c : "_") : c).join("") };
   }
 };
-module.exports = { kompak, gambar, empat, kartu, suit, ...require("./games2.js"), ...require("./games3.js"), ...require("./games4.js"), ...require("./games5.js"), ...require("./games6.js"), ...require("./games7.js"), ...require("./games8.js"), ...require("./games9.js") }; delete module.exports.alat; delete module.exports.alat7;
+module.exports = { kompak, gambar, empat, kartu, suit, ...require("./games2.js"), ...require("./games3.js"), ...require("./games4.js"), ...require("./games5.js"), ...require("./games6.js"), ...require("./games7.js"), ...require("./games8.js"), ...require("./games9.js"), ...require("./games10.js") }; delete module.exports.alat; delete module.exports.alat7;

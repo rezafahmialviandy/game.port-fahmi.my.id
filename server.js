@@ -204,7 +204,7 @@ setInterval(() => {
 }, 40).unref();
 
 const FILE = { "/":["index.html","text/html"], "/favicon.svg":["favicon.svg","image/svg+xml"], "/favicon.ico":["favicon.ico","image/x-icon"], "/apple-touch-icon.png":["apple-touch-icon.png","image/png"] };
-for (const f of ["soal.js","papan.js","petak.js","game.js","game2.js","golf.js","game3.js","game4.js","teka.js","teki.js","arena.js","arena2.js","arena3.js","game5.js","game6.js","ruang3.js","aksi3.js","papan3.js","hidup3.js","game7.js","tiga7.js","game8.js","tiga8.js","panduan.js","oleng.js","oleng3.js","lokal.js","berdua.js","sumo.js","sumo3.js","ramai.js","pesta.js","ramai2.js","ramai3.js","ramai4.js","three.min.js"]) FILE["/"+f] = [f, "text/javascript"];
+for (const f of ["soal.js","papan.js","petak.js","game.js","game2.js","golf.js","game3.js","game4.js","teka.js","teki.js","boling.js","boling3.js","arena.js","arena2.js","arena3.js","game5.js","game6.js","ruang3.js","aksi3.js","papan3.js","hidup3.js","game7.js","tiga7.js","game8.js","tiga8.js","panduan.js","oleng.js","oleng3.js","lokal.js","berdua.js","sumo.js","sumo3.js","ramai.js","pesta.js","ramai2.js","ramai3.js","ramai4.js","three.min.js"]) FILE["/"+f] = [f, "text/javascript"];
 // Sidik isi halaman: kalau server diperbarui, halaman yang masih terbuka memuat ulang sendiri
 const BUILD = crypto.createHash("sha256").update(Object.values(FILE).map(([f]) => fs.readFileSync(path.join(__dirname, "public", f))).join("")).digest("hex").slice(0, 10);
 const TIGA = fs.readFileSync(path.join(__dirname, "public", "three.min.js"));
