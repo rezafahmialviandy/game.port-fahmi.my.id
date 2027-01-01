@@ -32,11 +32,17 @@
     arena("Balok Acak", 4, (u, v, a, b) => { const x = Math.floor(a/2), y = Math.floor(b/2); return x === 3 && y === 3 ? null : [0,1,2,1][(x+y*2)%4]; }),
     arena("Lima Pulau", 5, (u, v, a, b) => mt(a, b) < 3 ? (a < 1 && b < 1 ? 3 : 2) : mt(ab(a-6.5), ab(b-7)) < 3 ? (a === 5.5 && b === 5.5 ? PEGAS(0) : a > 8 && b > 8 ? 1 : 0) : ab(b-7.5) < .1 && a < 4 ? 0 : ab(a-7.5) < 1.1 && b < 5 ? 0 : a < 1 && b < 7 ? 1 : null),
     arena("Danau Beku", 6, (u, v, a, b) => { const r = Math.hypot(u, v); return r < 5 ? (r < 1.5 ? 1 : ES(0)) : a > 8.4 && b < 5 ? 2 : a > 7 && b < 6 ? 1 : a < 3 && b === 6.5 ? 1 : b === 9.5 && a === 6.5 ? PEGAS(0) : 0; }),
-    arena("Jembatan Silang", 7, (u, v, a, b) => { const s = u*v > 0; return mt(a, b) < 2 ? 2 : a < 2 && b < 6 ? 1 : b < 2 && a < 8 ? 1 : b > 5 ? (a === 7.5 && b === 8.5 ? PEGAS(0) : s && a > 5 && b > 9 ? 1 : 0) : a > 7 ? 0 : null; })
+    arena("Jembatan Silang", 7, (u, v, a, b) => { const s = u*v > 0; return mt(a, b) < 2 ? 2 : a < 2 && b < 6 ? 1 : b < 2 && a < 8 ? 1 : b > 5 ? (a === 7.5 && b === 8.5 ? PEGAS(0) : s && a > 5 && b > 9 ? 1 : 0) : a > 7 ? 0 : null; }),
+    arena("Kawah", 2, (u, v, a, b) => { const r = Math.hypot(u, v); return r < 1.5 ? 2 : r < 2.6 ? 1 : a === 5.5 && b === 1.5 ? PEGAS(0) : r < 7 ? 0 : a < 1 || b < 1 ? 0 : r < 9.6 ? 1 : a > 8 && b > 9 ? 3 : 2; }),
+    arena("Lorong Kota", 3, (u, v, a, b) => b === 3.5 || b === 4.5 ? (a < 1 || a > 5 && a < 7 ? 0 : 2) : b === 8.5 ? (a > 3 && a < 5 ? 0 : a > 8 || a < 1 ? 1 : 2) : b < 2 && a > 7 ? 1 : a === 2.5 && b === 1.5 ? PEGAS(0) : 0),
+    arena("Batu Loncat", 5, (u, v, a, b) => { const x = a < 2 ? 0 : a > 4 && a < 7 ? 1 : a > 8 ? 2 : -1, y = b < 2 ? 0 : b > 4 && b < 7 ? 1 : b > 8 ? 2 : -1; return x < 0 || y < 0 ? (b < 2 && a < 4 || a < 2 && b < 4 ? 1 : x === 0 || y === 2 || y === 0 ? 0 : null) : a === 5.5 && b === 5.5 ? PEGAS(0) : x+y === 0 ? 2 : (x+y)%2; }),
+    arena("Kastil Parit", 1, (u, v, a, b) => { const m = mt(a, b); return m < 2 ? 3 : m < 3 ? 2 : m < 5 ? (a < 1 ? 1 : b < 1 ? 1 : null) : a === 6.5 && b === 6.5 ? PEGAS(0) : a > 8 && b > 8 ? 2 : a > 7 && b > 7 ? 1 : m < 6 && (a < 1 || b < 1) ? 1 : 0; }),
+    arena("Seluncuran", 6, (u, v, a, b) => a > 8 ? (b < 1 ? PEGAS(0) : 0) : b < 2 ? 2 : b < 4 ? (a < 1 ? 1 : ES(1)) : b < 8 ? (a < 1 ? 1 : ES(0)) : 0),
+    arena("Angin Topan", 4, (u, v, a, b) => { const r = Math.hypot(u, v), k = Math.atan2(v, u)/Math.PI*2+r*.22, l = ((k%2)+2)%2; return r < 2.3 ? 2 : r < 3.6 ? 1 : b > 9 ? 0 : a === 8.5 && b === 6.5 ? PEGAS(0) : l < 1.1 ? (l < .5 && r > 5 ? 1 : 0) : r > 6 && r < 7.6 ? 0 : null; })
   ];
 
   /* ===== CAT ===== */
-  const WARNA = { LAMA:50, PETA:[0,1,2,3,4,5,6,7], MENANG:3 };
+  const WARNA = { LAMA:50, PETA:DUNIA.ARENA.map((_, i) => i), MENANG:3 };
   WARNA.kemas = c => { let s = ""; for (let i = 0; i < c.length; i += 3) s += String.fromCharCode(48+c[i]+(c[i+1] || 0)*3+(c[i+2] || 0)*9); return s; };
   WARNA.buka = (s, n) => { const c = new Uint8Array(n); for (let i = 0; i < s.length; i++) { const v = s.charCodeAt(i)-48; c[i*3] = v%3; c[i*3+1] = (v/3|0)%3; c[i*3+2] = v/9|0; } return c; };
   const RAJA = { LAMA:25, MENANG:2 };
@@ -88,6 +94,30 @@
     ............ ............ ..00000000.. ..CCCCCCCC.. ....0000.... ....0000.... ....0000.o.. ....000000.. ....0000.... ..00000000..
     ..22222222.. ..22222222.. ..00000000.. ..SSSSSSSS.. ..SSSSSSSS..`,
     { tahan:1, pf:[[14,95,46,95,16,10,6,0]], pt:[[30,137,18,.2]], pl:[[30,187,17,2.6],[30,172,17,2.3]] });
+  lv("Feri Malam", 3, `
+    ..FFFFFFFF.. ..FFFFFFFF.. ..00000000.. ............ ............ ............ ............ ............ ............ ..0000000o..
+    ..CCCCCCCC.. ..00000000.. ....0000.... ....0000.... ....0000o... ....0000.... ....0000.... ....0000.... ..00000000.. ..CCCCCCCC..
+    ..00000000.. ............ ............ ............ ............ ............ ............ ..o0000000.. ..00000000.. ..SSSSSSSS..
+    ..SSSSSSSS..`,
+    { pf:[[30,132,30,112,15,8,6,0],[20,42,40,22,15,9,7,0]], pl:[[30,82,17,2.9],[30,67,17,2.5]] });
+  lv("Pabrik Tombol", 4, `
+    ..FFFFFFFF.. ..FFFFFFFF.. ..00000000.. ..22222222.. ..2222r222.. ..00000000.. ..CCCCCCCC.. ..00000000.. ............ ............
+    ..00000000.. ..00y00000.. ...YY..XX... ...YY..XX... ...YYo.XX... ...YY..XX... ..00000x00.. ..00000000.. ..CCCCCCCC.. ..00000000..
+    ....0000.... ....0000.... ....0000.... ....0000o... ....0000.... ..00000000.. ..SSSSSSSS.. ..SSSSSSSS..`,
+    { tahan:1, pl:[[30,112,17,2.6]] });
+  lv("Komidi Putar", 1, `
+    ..FFFFFFFF.. ..FFFFFFFF.. ..00000000.. ............ ............ ...iiiiii... ..iiiiiiii.. .oiiiiiiii.. ..iiiiiiii.. ...iiiiii...
+    ............ ............ ..00000000.. ..CCCCCCCC.. ..00000000.. ..22222222.. ..22222r22.. ....pppp.... ..00000000.. ..CCCCCCCC..
+    ..00000000.. ............ ............ ...000000... ..o000000... ............ ............ ..00000000.. ..SSSSSSSS.. ..SSSSSSSS..`,
+    { pt:[[30,37,17,.19]] });
+  lv("Puncak Dunia", 6, `
+    ..FFFFFFFF.. ..FFFFFFFF.. ..00000000.. ..44444444.. ..44444444.. ..22222222.. ..22222222.. ..00000000.. ..CCCCCCCC.. ..00000000..
+    ............ ............ ............ ............ ............ ............ ..0000000o.. ..00000000.. ..CCCCCCCC.. ..00000000..
+    ............ ............ ..00000000.. ..00y00000.. ...YY..XX... ...YY..XX... ...YYo.XX... ...YY..XX... ..00000x00.. ..00000000..
+    ..CCCCCCCC.. ..00000000.. ............ ............ ...iiiiii... ..iiiiiiii.. ..iiiiiiii.. ..iiiiiiii.. ...iiiiii... ............
+    ............ ..00000000.. ..CCCCCCCC.. ..00000000.. ....0000.... ....0000.... ....0000.... ..o.0000.... ....0000.... ..00000000..
+    ..22222222.. ..22222222.. ..00000000.. ..SSSSSSSS.. ..SSSSSSSS..`,
+    { tahan:1, pf:[[40,77,20,57,15,9,6.5,0]], pt:[[30,182,17,.2]], pl:[[30,237,17,3],[30,222,17,2.7]] });
   // benda bergerak pada detik t. Papan: naik turun halus, balik lagi
   TALI.papan = (P, t) => P.pf.map(([a, b, c, d, l, s, w, h]) => { const k = .5-.5*Math.cos(t*6.2832/w), v = .5*Math.sin(t*6.2832/w)*6.2832/w; return { x:a+(c-a)*k, y:b+(d-b)*k, vx:(c-a)*v, vy:(d-b)*v, l:l/2, s:s/2, z:h*U }; });
   TALI.palu = (P, t) => P.pl.map(([x, y, a, w], i) => ({ x:x+Math.sin(t*6.2832/w+i)*a, y, v:Math.cos(t*6.2832/w+i) }));

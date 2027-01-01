@@ -28,9 +28,15 @@
     { n:"Bola Mini", br:1.15, s:"senyum", pg:1 },
     { n:"Kebun Lubang", lb:[[4.6,56,1.7],[15.4,56,1.7],[10,38,1.7]] },
     { n:"Pegas Goyang", gy:[2.4,2.2], pg:1, pl:[[4.6,44,1.5],[15.4,44,1.5]] },
-    { n:"Semuanya", gy:[1.8,1.6], pt:[[58,5.5,1.6,1]], tb:[[7.5,26,5,14]], lb:[[3.6,42,1.6],[16.4,42,1.6]] }
-  ].map((l, i) => ({ s:"biasa", ...l, tema:Math.floor(i/6) }));
-  const PAKET = [["Santai", [0,1,2,3,4,5]], ["Aneh", [6,7,8,9,10,11]], ["Gila", [12,13,14,15,16,17]]], BOLA = ["Biasa","Bom","Raksasa","Belah tiga"], CAMPUR = 8;
+    { n:"Semuanya", gy:[1.8,1.6], pt:[[58,5.5,1.6,1]], tb:[[7.5,26,5,14]], lb:[[3.6,42,1.6],[16.4,42,1.6]] },
+    { n:"Mesin Pinball", pg:1, pl:[[1.6,60,1.4],[18.4,52,1.4],[10,46,1.1],[1.6,40,1.4],[18.4,32,1.4]] },
+    { n:"Portal Silang", pg:1, s:"kubu", pr:[[4.5,58,15.8,34],[15.5,58,4.2,34]] },
+    { n:"Angin Zigzag", pg:1, mr:[[58,76,15],[40,58,-19],[24,40,15]] },
+    { n:"Tiga Pintu", pt:[[60,4,1.3,0],[46,4,1.7,2],[32,4,2.1,4]] },
+    { n:"Raksasa Ngebut", br:2.9, gy:[2.2,2], s:"senyum", tb:[[7,40,6,20]] },
+    { n:"Taman Bermain", pg:1, s:"hati", gy:[1.6,1.8], pl:[[10,46,1.6]], pr:[[4,54,10,32]], mr:[[60,76,9]] }
+  ].map((l, i) => ({ s:"biasa", ...l, tema:i < 18 ? Math.floor(i/6) : i%3 }));
+  const PAKET = [["Santai", [0,1,2,3,4,5]], ["Aneh", [6,7,8,9,10,11]], ["Gila", [12,13,14,15,16,17]], ["Pesta", [18,19,20,21,22,23]]], BOLA = ["Biasa","Bom","Raksasa","Belah tiga"], CAMPUR = 8;
   const pintuX = (p, t) => L/2+Math.sin(t*p[2]+p[3])*(L/2-p[1]/2), goyangX = (l, t) => l.gy ? Math.sin(t*l.gy[1])*l.gy[0] : 0, jepit = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // Satu lemparan. pin: daftar pin yang masih berdiri. t: { x, s sudut, k kuat, p putaran, j jenis bola, w jam lantai }

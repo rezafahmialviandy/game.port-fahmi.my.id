@@ -65,12 +65,13 @@ const mahkota = {
   lihat:d => ({ fase:d.fase, usai:d.usai, menang:d.menang, n:d.n, skor:d.skor, ronde:d.ronde, peta:d.peta || 0, siap:d.siap, juara:d.juara, jeda:!!(d.w && d.w.jeda > 0), raja:d.w ? d.w.k.p : -1 })
 };
 
-/* ===== SATU TALI: 8 level, badan kalian diikat. Satu jatuh, yang lain narik ===== */
+const mulaiDari = (d, a, L) => { if (a.tipe !== "mulai" || d.fase !== "siap" || !Number.isInteger(a.l) || !L[a.l]) return false; d.gel = a.l+1; d.siap = [false,false]; d.n++; return true; };
+/* ===== SATU TALI: 12 level, badan kalian diikat. Satu jatuh, yang lain narik ===== */
 const tali = {
   baru() { return { gel:1, jatuh:0, bintang:[], waktu:0, siap:[false,false], fase:"siap", n:0, usai:false, menang:null }; },
   pasang(d) { const P = TALI.LEVEL[d.gel-1]; d.w = { b:[], cp:0, bt:0, tb:[0,0], bit:0, t:0, e:[], hitung:3, F:TALI.papan(P, 0) }; tali.taruh(d, P); d.fase = "main"; d.n++; },
   taruh(d, P) { const w = d.w, y = P.cp[w.cp]; w.b = [25,35].map((x, i) => Object.assign(badan([x, y], P), w.b[i] ? { _n:w.b[i]._n, _o:w.b[i]._o } : {}, { z:4, tanah:false, gt:0, tr:0, lp:0 })); },
-  aksi(d, a, i) { if (d.fase === "beres") { if (a.tipe !== "siap" || d.siap[i]) return; d.siap[i] = true; d.n++; if (d.siap[1-i]) { d.siap = [false,false]; d.gel++; tali.pasang(d); } return true; } const s = siapDulu(d, a, i); if (s === 2) tali.pasang(d); return s > 0; },
+  aksi(d, a, i) { if (d.fase === "beres") { if (a.tipe !== "siap" || d.siap[i]) return; d.siap[i] = true; d.n++; if (d.siap[1-i]) { d.siap = [false,false]; d.gel++; tali.pasang(d); } return true; } if (mulaiDari(d, a, TALI.LEVEL)) return true; const s = siapDulu(d, a, i); if (s === 2) tali.pasang(d); return s > 0; },
   terima,
   gagal(d, P) { d.jatuh++; const w = d.w; tali.taruh(d, P); w.b.forEach(b => b.z = 12); kabari(w, 9, 30, P.cp[w.cp]); d.n++; },
   tik(d, dt, m) {

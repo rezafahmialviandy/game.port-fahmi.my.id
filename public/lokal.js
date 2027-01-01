@@ -202,11 +202,12 @@ const pulau = {
   bingkai(d) { const w = d.w; return { b:w.b.map(b => [b1(b.x), b1(b.y), b2(b.a), b1(b.z), b1(b.vx), b1(b.vy), b1(b.vz), b2(b.ds), b2(b.st), b1(b.cd), b.mati ? 1 : 0]), p:w.p.map(t => t < 0 ? 0 : t > 0 ? 2 : 1).join(""), m:w.m.map(o => [o.id, o.x, o.y, b2(o.t)]), pl:b2(w.palu), pv:b2(w.pv), an:b2(w.ang), om:w.om.map(o => [o.id, b2(o.a), b1(o.s)]), bg:w.bg.map(o => [o.id, b1(o.x), b1(o.y)]), mt:d.peta || 0, mod:d.mod, r:d.ronde, h:w.jeda > 0 ? 0 : Math.max(0, Math.ceil(w.hitung)), e:w.e }; },
   lihat:d => ({ fase:d.fase, usai:d.usai, menang:d.menang, n:d.n, skor:d.skor, ronde:d.ronde, mod:d.mod, siap:d.siap, juara:d.juara, jeda:!!(d.w && d.w.jeda > 0) })
 };
+const mulaiDari = (d, a, L) => { if (a.tipe !== "mulai" || d.fase !== "siap" || !Number.isInteger(a.l) || !L[a.l]) return false; d.gel = a.l+1; d.siap = [false,false]; d.n++; return true; };
 const mentah = "TSD", bisaMasak = { T1:"T2", D1:"D2" }, siapSaji = ["R0","S1","T1","T2","D2"];
 const dapur = {
   baru() { return { gel:1, koin:0, saji:[0,0], bintang:[], ulang:0, siap:[false,false], fase:"siap", n:0, usai:false, menang:null }; },
   pasang(d) { const H = DAPUR.HARI[d.gel-1]; d.dapat = 0; d.w = { b:H.mulai.map(([x, y]) => ({ x, y, vx:0, vy:0, a:-Math.PI/2, h:"", c:0 })), m:{}, k:{}, c:{}, pes:[], tikus:null, tt:14, e:[], id:0, hitung:3, t:H.w+(d.coba || 0)*8, tp:0, kosong:0 }; [...H.g].forEach((h, i) => { if (h === "K") d.w.k[i] = null; }); d.fase = "main"; d.n++; },
-  aksi(d, a, i) { const lagi = d.fase === "kalah", b = d.fase === "beres"; if (b) { if (a.tipe !== "siap" || d.siap[i]) return; d.siap[i] = true; d.n++; if (d.siap[1-i]) { d.siap = [false,false]; d.gel++; d.coba = 0; dapur.pasang(d); } return true; } const s = siapDulu(d, a, i); if (s === 2) { d.coba = lagi ? (d.coba || 0)+1 : 0; dapur.pasang(d); } return s > 0; },
+  aksi(d, a, i) { const lagi = d.fase === "kalah", b = d.fase === "beres"; if (b) { if (a.tipe !== "siap" || d.siap[i]) return; d.siap[i] = true; d.n++; if (d.siap[1-i]) { d.siap = [false,false]; d.gel++; d.coba = 0; dapur.pasang(d); } return true; } if (mulaiDari(d, a, DAPUR.HARI)) return true; const s = siapDulu(d, a, i); if (s === 2) { d.coba = lagi ? (d.coba || 0)+1 : 0; dapur.pasang(d); } return s > 0; },
   terima,
   tambah(h, x) { if (!siapSaji.includes(x)) return null; const L = h === "P" ? [] : h.slice(2).split(","); if (L.length > 3) return null; return "P:"+[...L, x].sort().join(","); },
   ambil(d, b, i) {
@@ -297,11 +298,12 @@ const mahkota = {
   bingkai(d) { const w = d.w, K = w.k; return { b:w.b.map((b, i) => [...dasar(b), K.p === i ? 1 : 0, 0, b.tanah ? 1 : 0]), k:[b1(K.x), b1(K.y), b1(K.z), K.p], v:w.g.map(b1), mt:d.peta, r:d.ronde, h:w.jeda > 0 ? 0 : Math.max(0, Math.ceil(w.hitung)), g:w.jeda > 0 ? 1 : 0, e:w.e }; },
   lihat:d => ({ fase:d.fase, usai:d.usai, menang:d.menang, n:d.n, skor:d.skor, ronde:d.ronde, peta:d.peta || 0, siap:d.siap, juara:d.juara, jeda:!!(d.w && d.w.jeda > 0), raja:d.w ? d.w.k.p : -1 })
 };
+const mulaiDari = (d, a, L) => { if (a.tipe !== "mulai" || d.fase !== "siap" || !Number.isInteger(a.l) || !L[a.l]) return false; d.gel = a.l+1; d.siap = [false,false]; d.n++; return true; };
 const tali = {
   baru() { return { gel:1, jatuh:0, bintang:[], waktu:0, siap:[false,false], fase:"siap", n:0, usai:false, menang:null }; },
   pasang(d) { const P = TALI.LEVEL[d.gel-1]; d.w = { b:[], cp:0, bt:0, tb:[0,0], bit:0, t:0, e:[], hitung:3, F:TALI.papan(P, 0) }; tali.taruh(d, P); d.fase = "main"; d.n++; },
   taruh(d, P) { const w = d.w, y = P.cp[w.cp]; w.b = [25,35].map((x, i) => Object.assign(badan([x, y], P), w.b[i] ? { _n:w.b[i]._n, _o:w.b[i]._o } : {}, { z:4, tanah:false, gt:0, tr:0, lp:0 })); },
-  aksi(d, a, i) { if (d.fase === "beres") { if (a.tipe !== "siap" || d.siap[i]) return; d.siap[i] = true; d.n++; if (d.siap[1-i]) { d.siap = [false,false]; d.gel++; tali.pasang(d); } return true; } const s = siapDulu(d, a, i); if (s === 2) tali.pasang(d); return s > 0; },
+  aksi(d, a, i) { if (d.fase === "beres") { if (a.tipe !== "siap" || d.siap[i]) return; d.siap[i] = true; d.n++; if (d.siap[1-i]) { d.siap = [false,false]; d.gel++; tali.pasang(d); } return true; } if (mulaiDari(d, a, TALI.LEVEL)) return true; const s = siapDulu(d, a, i); if (s === 2) tali.pasang(d); return s > 0; },
   terima,
   gagal(d, P) { d.jatuh++; const w = d.w; tali.taruh(d, P); w.b.forEach(b => b.z = 12); kabari(w, 9, 30, P.cp[w.cp]); d.n++; },
   tik(d, dt, m) {

@@ -131,12 +131,13 @@ const pulau = {
   lihat:d => ({ fase:d.fase, usai:d.usai, menang:d.menang, n:d.n, skor:d.skor, ronde:d.ronde, mod:d.mod, siap:d.siap, juara:d.juara, jeda:!!(d.w && d.w.jeda > 0) })
 };
 
-/* ===== DAPUR RUSUH: 6 hari, satu tim. Barang ditulis pendek: "T1" bahan T sudah dipotong, "P:S1,T1" piring berisi ===== */
+const mulaiDari = (d, a, L) => { if (a.tipe !== "mulai" || d.fase !== "siap" || !Number.isInteger(a.l) || !L[a.l]) return false; d.gel = a.l+1; d.siap = [false,false]; d.n++; return true; };
+/* ===== DAPUR RUSUH: 9 hari, satu tim. Barang ditulis pendek: "T1" bahan T sudah dipotong, "P:S1,T1" piring berisi ===== */
 const mentah = "TSD", bisaMasak = { T1:"T2", D1:"D2" }, siapSaji = ["R0","S1","T1","T2","D2"];
 const dapur = {
   baru() { return { gel:1, koin:0, saji:[0,0], bintang:[], ulang:0, siap:[false,false], fase:"siap", n:0, usai:false, menang:null }; },
   pasang(d) { const H = DAPUR.HARI[d.gel-1]; d.dapat = 0; d.w = { b:H.mulai.map(([x, y]) => ({ x, y, vx:0, vy:0, a:-Math.PI/2, h:"", c:0 })), m:{}, k:{}, c:{}, pes:[], tikus:null, tt:14, e:[], id:0, hitung:3, t:H.w+(d.coba || 0)*8, tp:0, kosong:0 }; [...H.g].forEach((h, i) => { if (h === "K") d.w.k[i] = null; }); d.fase = "main"; d.n++; },
-  aksi(d, a, i) { const lagi = d.fase === "kalah", b = d.fase === "beres"; if (b) { if (a.tipe !== "siap" || d.siap[i]) return; d.siap[i] = true; d.n++; if (d.siap[1-i]) { d.siap = [false,false]; d.gel++; d.coba = 0; dapur.pasang(d); } return true; } const s = siapDulu(d, a, i); if (s === 2) { d.coba = lagi ? (d.coba || 0)+1 : 0; dapur.pasang(d); } return s > 0; },
+  aksi(d, a, i) { const lagi = d.fase === "kalah", b = d.fase === "beres"; if (b) { if (a.tipe !== "siap" || d.siap[i]) return; d.siap[i] = true; d.n++; if (d.siap[1-i]) { d.siap = [false,false]; d.gel++; d.coba = 0; dapur.pasang(d); } return true; } if (mulaiDari(d, a, DAPUR.HARI)) return true; const s = siapDulu(d, a, i); if (s === 2) { d.coba = lagi ? (d.coba || 0)+1 : 0; dapur.pasang(d); } return s > 0; },
   terima,
   tambah(h, x) { if (!siapSaji.includes(x)) return null; const L = h === "P" ? [] : h.slice(2).split(","); if (L.length > 3) return null; return "P:"+[...L, x].sort().join(","); },
   ambil(d, b, i) {                               // ambil, taruh, gabung, sajikan

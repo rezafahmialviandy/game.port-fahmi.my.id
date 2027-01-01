@@ -10,7 +10,10 @@
     { n:"Kota Malam", p:[[150,38,3],[205,28,6],[262,40,3],[318,34,0],[345,85,0],[300,122,2],[240,104,6],[185,122,8],[178,172,5],[228,196,2],[292,184,0],[340,218,0],[310,268,0],[240,262,4],[172,250,7],[102,262,3],[48,225,0],[58,168,0],[72,118,0],[52,72,0],[92,36,0]], kotak:[.12,.36,.6,.84], panah:[[.05,0],[.24,4],[.47,-4],[.7,0],[.94,4]], lompat:[.76] },
     { n:"Gunung Salju", tema:3, p:lingkar(20, t => { const r = 1+.16*Math.sin(2*t+.6)+.13*Math.cos(3*t); return [190+158*r*Math.cos(t), 135+98*r*Math.sin(t), 13-13*Math.cos(t)]; }), kotak:[.15,.38,.62,.86], panah:[[.07,4],[.3,-4],[.5,0],[.8,5]], lompat:[.68] },
     { n:"Ngarai Gurun", tema:4, jembatan:1, p:siput, kotak:[.12,.34,.55,.8], panah:[[.06,0],[.25,-5],[.72,0],[.9,4]], lompat:[.2] },
-    { n:"Negeri Permen", tema:5, p:lingkar(24, t => { const r = 1+.24*Math.cos(3*t); return [185+142*r*Math.cos(t), 140+118*r*Math.sin(t), 4+4*Math.sin(4*t)]; }), kotak:[.1,.3,.55,.78], panah:[[.05,-4],[.22,4],[.42,0],[.66,-5],[.88,4]], lompat:[.36,.7] }
+    { n:"Negeri Permen", tema:5, p:lingkar(24, t => { const r = 1+.24*Math.cos(3*t); return [185+142*r*Math.cos(t), 140+118*r*Math.sin(t), 4+4*Math.sin(4*t)]; }), kotak:[.1,.3,.55,.78], panah:[[.05,-4],[.22,4],[.42,0],[.66,-5],[.88,4]], lompat:[.36,.7] },
+    { n:"Pasar Malam", tm:2, p:lingkar(26, t => { const r = 1+.2*Math.cos(2*t)-.15*Math.sin(3*t); return [190+150*r*Math.cos(t), 140+112*r*Math.sin(t), 5+5*Math.cos(2*t)]; }), kotak:[.12,.37,.6,.85], panah:[[.06,4],[.28,-4],[.5,0],[.74,4]], lompat:[.44] },
+    { n:"Puncak Beku", tm:3, jembatan:1, p:Array.from({length:22}, (_, i) => { const t = (i+4)/22*6.2832, d = Math.min(t, 6.2832-t); return [185+92*Math.sin(2*t), 135+138*Math.sin(t), 15*Math.exp(-d*d*4.5)]; }), kotak:[.1,.34,.6,.84], panah:[[.05,0],[.28,4],[.52,-4],[.75,0]], lompat:[.42] },
+    { n:"Kebut Gurun", tm:4, p:lingkar(28, t => { const r = 1+.17*Math.cos(4*t+.5); return [190+172*r*Math.cos(t), 140+112*r*Math.sin(t), 6-6*Math.cos(3*t)]; }), kotak:[.13,.38,.64,.88], panah:[[.07,-4],[.3,4],[.55,0],[.8,-5]], lompat:[.2,.71] }
   ] };
   for (const J of BALAP.JALUR) {                  // Catmull-Rom tertutup, jarak rata
     const n = J.p.length, H = []; for (let i = 0; i < n; i++) { const [a, b, c, d] = [-1,0,1,2].map(k => J.p[(i+k+n)%n]); for (let q = 0; q < 40; q++) { const t = q/40; H.push([0,1,2].map(k => .5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t))); } }
@@ -52,7 +55,15 @@
     { n:"Pulau Keju", ada:p => p.c === 4 || p.c === 0 || ((p.q-p.r)%3+3)%3 !== 0 },
     { n:"Kupu-kupu", ada:p => Math.abs(p.r) <= Math.abs(u(p))+1 },
     { n:"Trampolin", ada:() => true, pegas:p => p.c === 2 && sumbu(p) || p.c === 4 && Math.abs(p.r) === 4 && u(p) === 0 },
-    { n:"Kolam Beku", ada:() => true, licin:p => p.c < 3 }
+    { n:"Kolam Beku", ada:() => true, licin:p => p.c < 3 },
+    { n:"Bintang Laut", ada:p => p.c < 3 || sumbu(p) },
+    { n:"Bulan Sabit", ada:p => Math.hypot(u(p), (p.r+2)*.87) > 2.1 },
+    { n:"Dua Danau", ada:p => Math.hypot(Math.abs(u(p))-2, p.r*.87) > 1.05 },
+    { n:"Obat Nyamuk", ada:p => p.c%2 === 0 || (p.c === 3 ? p.r === 0 : p.q === 0) },
+    { n:"Jam Pasir", ada:p => Math.abs(u(p)) <= Math.abs(p.r)*.75+1.5 },
+    { n:"Pesta Trampolin", ada:p => p.c > 0, pegas:p => p.c > 1 && ((p.q-p.r)%3+3)%3 === 0 && p.c !== 4 },
+    { n:"Zebra Es", ada:() => true, licin:p => p.r%2 !== 0 },
+    { n:"Tiga Pulau", ada:p => [[0,-2.5],[-2.6,1.6],[2.6,1.6]].some(([x, y]) => Math.hypot(u(p)-x, p.r*.87-y) < 1.6) || p.c < 2 }
   ];
   for (const P of PULAU.PETA) { P.a = PULAU.PETAK.map(p => P.ada(p)); P.j = PULAU.PETAK.map(p => P.pegas && P.pegas(p) ? 1 : P.licin && P.licin(p) ? 2 : 0); P.mulai = [-1,1].map(k => { const n = PULAU.PETAK.map((p, n) => n).filter(n => P.a[n] && !P.j[n]).sort((a, b) => Math.hypot(PULAU.PETAK[a].x-50-k*27, PULAU.PETAK[a].y-55)-Math.hypot(PULAU.PETAK[b].x-50-k*27, PULAU.PETAK[b].y-55))[0]; return [PULAU.PETAK[n].x, PULAU.PETAK[n].y]; }); }
   // b = { x, y, z, vx, vy, vz, a, ds sisa seruduk, st pusing }; ada(n) = petak n masih bisa diinjak
@@ -71,7 +82,10 @@
     { n:"Dapur kebelah", w:120, target:85, menu:["salad","steik"], m:["#T#S##KK##","#...#....#","#...#....P","D...#....#","#...#....#","C...#....X","C...#....X","#.1.#..2.#","B...#....#","#...#....B","##########"] },
     { n:"Tikus nakal", w:120, target:105, menu:["burger","salad"], tikus:1, m:["#T##S##R##","#........#","C...##...X","C...##...X","#........#","#..#..#..#","D..#..#..P","#..1..2..#","K...##...B","K...##...#","##########"] },
     { n:"Lantai licin", w:130, target:90, menu:["roti","sup","burger"], licin:1, m:["##T##S##R#","#........#","C........P","C..#..#..#","#........X","D..#..#..X","#........#","#..1..2..#","K..#..#..B","K........#","##########"] },
-    { n:"Malam minggu", w:140, target:115, menu:["komplit","burger","steik","salad"], tikus:1, m:["#T#S###R##","#...#....#","C...#....P","C...#....#","#........X","D........X","#...#....#","#.1.#..2.#","K...#....B","K...#....#","##########"] }
+    { n:"Malam minggu", w:140, target:115, menu:["komplit","burger","steik","salad"], tikus:1, m:["#T#S###R##","#...#....#","C...#....P","C...#....#","#........X","D........X","#...#....#","#.1.#..2.#","K...#....B","K...#....#","##########"] },
+    { n:"Lorong sempit", w:145, target:95, menu:["burger","roti","salad"], m:["#T#S##R#D#","#........#","C........C","####..####","P........X","#........X","##..##..##","K..#..#..B","K..1..2..B","#........#","##########"] },
+    { n:"Gerobak es", w:145, target:95, menu:["sup","steik","burger"], licin:1, tikus:1, m:["##T##DS#R#","#........#","#..C##C..#","P..####..X","P..####..X","#..K##K..#","#........#","#........#","B..1..2..#","#........#","##########"] },
+    { n:"Pesta tahun baru", w:160, target:120, menu:["komplit","steik","burger","sup","roti"], tikus:1, m:["#T#S##R#P#","#...#....#","D...#....X","D...#....X","#...C....#","#...C....K","#...#....K","#.1.#..2.#","C...#....#","#...#....B","##########"] }
   ] };
   for (const H of DAPUR.HARI) { H.k = []; H.mulai = []; H.g = H.m.join(""); [...H.g].forEach((h, i) => { const x = i%10*10, y = (i/10|0)*10; if (h === "1" || h === "2") H.mulai[h-1] = [x+5, y+5]; else if (h !== ".") H.k.push([x, y, 10, 10]); }); }
   // petak yang sedang dihadapi: titik di depan badan, condong ke tempat yang berguna
