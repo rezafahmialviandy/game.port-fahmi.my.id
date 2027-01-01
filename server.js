@@ -185,21 +185,28 @@ setInterval(() => { for (const [k, r] of rooms) if (Date.now() - Math.max(...r.l
 /* Game aksi: posisi dialirkan 25x per detik lewat balasan yang dibiarkan terbuka, masukan datang lewat /api/gerak */
 const alir = new Map();                          // kode -> { klien:[Set,Set], masuk:[{},{}] }; tidak ikut disimpan
 function pemainRoom(d) { const token = String(d.token || ""), kode = String(d.kode || "").toUpperCase(), r = rooms.get(kode), i = r && token.length >= 16 ? r.token.indexOf(token) : -1; return i < 0 ? null : { kode, r, i }; }
-function bukaAlir(p, res) {
-  let a = alir.get(p.kode); if (!a) alir.set(p.kode, a = { klien:[new Set(), new Set()], masuk:[{x:0,y:0,a:null},{x:0,y:0,a:null}], t:Date.now() });
-  if (a.klien[p.i].size > 3) { res.writeHead(429); return res.end(); }
+const hadir = (a, i, kini = Date.now()) => a.klien[i].size > 0 || kini-a.tanya[i] < 2500;
+function bingkaiUntuk(a, p, s, awal, main) { const h = { v:p.r.v, t:Date.now() }, G = GAMES[s.game]; if (main) { h.g = s.game; h.b = G.bingkai(s.main[s.game], p.i, awal); if (!hadir(a, 0) || !hadir(a, 1)) h.tunggu = 1; } return h; }
+function bukaAlir(p, res, d) {
+  let a = alir.get(p.kode); if (!a) alir.set(p.kode, a = { klien:[new Set(), new Set()], masuk:[{x:0,y:0,a:null},{x:0,y:0,a:null}], tanya:[0,0], t:Date.now() });
+  if (d.sekali) {                                // jalur cadangan: satu bingkai tiap permintaan
+    const s = p.r.state, G = GAMES[s.game], m = G && G.tik && s.main[s.game]; if (!a.tanya[p.i]) console.log("jalur cadangan dipakai"); a.tanya[p.i] = p.r.lihat[p.i] = Date.now();
+    res.writeHead(200, {"Content-Type":"application/json","Cache-Control":"no-store"}); return res.end(JSON.stringify(bingkaiUntuk(a, p, s, !!d.awal, !!m && m.fase === "main")));
+  }
+  const K = a.klien[p.i]; while (K.size > 3) { const tua = K.values().next().value; K.delete(tua); tua.destroy(); }   // sambungan lama yang nyangkut mengalah ke yang baru
   res.writeHead(200, {"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store","X-Accel-Buffering":"no","X-Content-Type-Options":"nosniff"}); res.socket.setNoDelay(true); res.awal = true; a.klien[p.i].add(res);
-  res.on("close", () => { a.klien[p.i].delete(res); if (!a.klien[p.i].size) a.masuk[p.i] = {x:0,y:0,a:null}; if (!a.klien[0].size && !a.klien[1].size && alir.get(p.kode) === a) alir.delete(p.kode); });
+  res.on("close", () => { a.klien[p.i].delete(res); if (!hadir(a, p.i)) a.masuk[p.i] = {x:0,y:0,a:null}; if (!hadir(a, 0) && !hadir(a, 1) && alir.get(p.kode) === a) alir.delete(p.kode); });
 }
 function terimaGerak(p, m) { const a = alir.get(p.kode), G = GAMES[p.r.state.game]; if (a && G && G.terima && m && typeof m === "object") a.masuk[p.i] = G.terima(m); }
 setInterval(() => {
   for (const [kode, a] of alir) {
     const kini = Date.now(), dt = Math.min(.1, (kini-a.t)/1000), r = rooms.get(kode); a.t = kini;
     if (!r) { a.klien.forEach(k => k.forEach(res => res.end())); continue; }
-    const s = r.state, G = GAMES[s.game], d = G && G.tik && s.main[s.game], lengkap = a.klien[0].size > 0 && a.klien[1].size > 0, main = d && d.fase === "main"; a.klien.forEach((k, i) => { if (k.size) r.lihat[i] = kini; });
+    if (!hadir(a, 0, kini) && !hadir(a, 1, kini)) { alir.delete(kode); continue; } [0,1].forEach(i => { if (!hadir(a, i, kini)) a.masuk[i] = {x:0,y:0,a:null}; });
+    const s = r.state, G = GAMES[s.game], d = G && G.tik && s.main[s.game], lengkap = hadir(a, 0, kini) && hadir(a, 1, kini), main = d && d.fase === "main"; a.klien.forEach((k, i) => { if (k.size) r.lihat[i] = kini; });
     try { if (main && lengkap && G.tik(d, dt, a.masuk, r.hoki)) { catatMenang(s, s.game, d); r.v++; kotor = true; } } catch (e) { console.error("tik", s.game, e); }
     a.ke = (a.ke || 0)+1; const jalan = d && d.fase === "main"; if (!jalan && a.ke%10) continue;
-    a.klien.forEach((k, i) => k.forEach(res => { if (res.writableLength > 60000) return; const h = { v:r.v }; if (jalan) { h.g = s.game; h.b = G.bingkai(d, i, res.awal); res.awal = false; if (!lengkap) h.tunggu = 1; } res.write(JSON.stringify(h)+"\n"); }));
+    a.klien.forEach((k, i) => k.forEach(res => { if (res.writableLength > 60000) { if (kini-(res.macet = res.macet || kini) > 4000) res.destroy(); return; } res.macet = 0; const h = bingkaiUntuk(a, { r, i }, s, res.awal, jalan); if (jalan) res.awal = false; res.write(JSON.stringify(h)+"\n"); }));
   }
 }, 40).unref();
 
@@ -220,7 +227,7 @@ http.createServer((req, res) => {
   req.on("end", () => {
     if (m[1] === "alir" || m[1] === "gerak") {
       let d; try { d = JSON.parse(Buffer.concat(bagian)) || {}; } catch (e) { return kirim(400, "text/plain", ""); }
-      const p = pemainRoom(d); if (!p) return kirim(403, "text/plain", ""); if (m[1] === "alir") return bukaAlir(p, res); terimaGerak(p, d.m); res.writeHead(204); return res.end();
+      const p = pemainRoom(d); if (!p) return kirim(403, "text/plain", ""); if (m[1] === "alir") return bukaAlir(p, res, d); terimaGerak(p, d.m); res.writeHead(204); return res.end();
     }
     try { kirim(200, "application/json", JSON.stringify(api(m[1], JSON.parse(Buffer.concat(bagian)) || {}))); }
     catch (e) { kirim(400, "application/json", '{"galat":"Permintaan tidak valid."}'); }

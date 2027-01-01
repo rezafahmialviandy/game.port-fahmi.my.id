@@ -8,28 +8,38 @@ Object.assign(DAFTAR, {
 
 /* ===== ALIRAN POSISI DARI SERVER ===== */
 const AKSI = ["zombi","tank","jejak"], AL = { kunci:null, buf:[], henti:null, tunggu:false, sibuk:false, e:0, kirim:"", tKirim:0, jalan:0 }, MASUK = { x:0, y:0, a:null, f:false };
-window.aliranHidup = () => !!AL.henti && AL.buf.length > 0 && performance.now()-AL.buf[AL.buf.length-1].w < 1500;
+window.aliranHidup = () => AL.buf.length > 0 && performance.now()-AL.buf[AL.buf.length-1].w < 1500;
 async function bukaAliran(kunci, kode) {
-  AL.kunci = kunci; AL.buf = []; AL.e = -1; const c = AL.henti = new AbortController();
+  AL.kunci = kunci; if (AL.isi !== kunci) { AL.isi = kunci; AL.buf = []; AL.e = -1; AL.tt = 0; AL.geser = Infinity; AL.segar = performance.now(); AL.sia = 0; } AL.dapat = performance.now(); const c = AL.henti = new AbortController();
   try {
     const res = await fetch("/api/alir", { method:"POST", body:JSON.stringify({token, kode}), signal:c.signal }); if (!res.ok) throw new Error("HTTP " + res.status);
     const baca = res.body.getReader(), dek = new TextDecoder(); let sisa = "";
-    for (;;) { const { done, value } = await baca.read(); if (done) break; sisa += dek.decode(value, {stream:true}); const L = sisa.split("\n"); sisa = L.pop(); for (const l of L) if (l) terimaBingkai(JSON.parse(l)); }
+    for (;;) { const { done, value } = await baca.read(); if (done) break; if (AL.henti === c) AL.dapat = performance.now(); sisa += dek.decode(value, {stream:true}); const L = sisa.split("\n"); sisa = L.pop(); for (const l of L) if (l && AL.henti === c) try { terimaBingkai(JSON.parse(l)); } catch (e) { console.error("bingkai", e); } }
   } catch (e) {}
-  if (AL.henti === c) { AL.henti = null; setTimeout(() => { if (!AL.henti) AL.kunci = null; }, 700); }
+  if (AL.henti === c) { AL.henti = null; setTimeout(() => { if (!AL.henti) AL.kunci = null; }, 700+Math.min(15000, (AL.sia++)*1500)); }
 }
-function terimaBingkai(h) {
+function terimaBingkai(h, tanya) {
+  const wk = performance.now(); if (h.t) { if (h.t <= AL.tt) return; const t = wk-h.t; AL.geser = Math.min(AL.geser+.5, t); if (!tanya) { if (t-AL.geser > 700) return; if (wk-(AL.akhirS || 0) > 500) AL.mulaiS = wk; AL.akhirS = wk; if (!AL.tanya || wk-AL.mulaiS > 2500) { AL.sia = 0; AL.segar = wk; } } AL.tt = h.t; }   // yang basi karena tertahan di jaringan dibuang
   if (h.v > versi && !AL.sibuk) { AL.sibuk = true; panggil("status", {kode:window.kodeRoom, v:versi}).then(terima).catch(() => {}).then(() => AL.sibuk = false); }
-  AL.tunggu = !!h.tunggu; if (!h.b || !state || h.g !== state.game) return; const b = h.b, kini = performance.now(), dl = AL.buf[AL.buf.length-1]; b.w = kini; if (dl) { const harap = dl.w+40, s = kini-harap; b.w = Math.abs(s) > 160 ? kini : harap+s*.12; } if (AL.e < 0) AL.e = b.e.length ? b.e[b.e.length-1][0] : 0;
+  AL.tunggu = !!h.tunggu; if (!h.b || !state || h.g !== state.game) return; const b = h.b, kini = performance.now(), dl = AL.buf[AL.buf.length-1]; b.w = kini; if (dl && !tanya) { const harap = dl.w+40, s = kini-harap; b.w = Math.abs(s) > 160 ? kini : harap+s*.12; } if (AL.e < 0) AL.e = b.e.length ? b.e[b.e.length-1][0] : 0;
   if (b.e.length && b.e[b.e.length-1][0] < AL.e) AL.e = 0; for (const x of b.e) if (x[0] > AL.e) { AL.e = x[0]; kejadian(h.g, x); }
   if (h.g === "jejak") catatJejak(b); AL.buf.push(b); if (AL.buf.length > 12) AL.buf.shift();
 }
+// server mengirim terus; kalau sunyi, sambungannya macet: putuskan dan buka lagi
+tiap(() => { const c = AL.henti; if (!c || document.hidden || performance.now()-AL.dapat < (AL.buf.length ? 2500 : 5000)) return; c.abort(); }, 500);
+// jalur cadangan: selama aliran tidak jalan (jaringan atau antivirus menahannya), posisi diambil satu-satu
+async function tanyaBingkai() {
+  if (AL.tanya || !AL.isi || !mainAksi() || document.hidden || performance.now()-AL.segar < 1200) return; AL.tanya = true; const isi = AL.isi;
+  try { while (AL.isi === isi && mainAksi() && !document.hidden && performance.now()-AL.segar > 1200) { const t = performance.now(), res = await fetch("/api/alir", { method:"POST", body:JSON.stringify({ token, kode:window.kodeRoom, sekali:true, awal:!AL.buf.length }), signal:AbortSignal.timeout(4000) }); if (!res.ok) throw new Error("HTTP "+res.status); const h = await res.json(); if (AL.isi !== isi) break; terimaBingkai(h, true); await new Promise(r => setTimeout(r, Math.max(4, 45-(performance.now()-t)))); } } catch (e) {}
+  AL.tanya = false;
+}
+tiap(tanyaBingkai, 300);
 tiap(() => {
   const g = state && state.game, mau = window.kodeRoom && !sudahKeluar && AKSI.includes(g) && state.nama[1] && state.d && !state.d.usai ? window.kodeRoom + g : null;
-  if (AL.kunci && AL.kunci !== mau) { const c = AL.henti; AL.henti = null; AL.kunci = null; AL.buf = []; if (c) c.abort(); } if (mau && !AL.kunci) bukaAliran(mau, window.kodeRoom);
+  if (AL.kunci && AL.kunci !== mau) { const c = AL.henti; AL.henti = null; AL.kunci = null; if (c) c.abort(); } if (!mau && AL.isi) { AL.isi = null; AL.buf = []; } if (mau && !AL.kunci) bukaAliran(mau, window.kodeRoom);
 }, 250);
 tiap(() => {
-  if (!AL.henti || !state || !state.d || state.d.fase !== "main") return; const q = v => Math.round(v*20)/20, m = { x:q(MASUK.x), y:q(MASUK.y), a:MASUK.a === null ? null : Math.round(MASUK.a*40)/40, f:MASUK.f, ...(GAME7.includes(state.game) ? { g:MASUK.g, n:MASUK.n, o:MASUK.o } : {}) }, t = JSON.stringify(m), kini = performance.now();
+  if (!AL.henti && !AL.tanya || !state || !state.d || state.d.fase !== "main") return; const q = v => Math.round(v*20)/20, m = { x:q(MASUK.x), y:q(MASUK.y), a:MASUK.a === null ? null : Math.round(MASUK.a*40)/40, f:MASUK.f, ...(GAME7.includes(state.game) ? { g:MASUK.g, n:MASUK.n, o:MASUK.o } : {}) }, t = JSON.stringify(m), kini = performance.now();
   if (t === AL.kirim && kini - AL.tKirim < 1500 || AL.jalan > 3) return; AL.jalan++; AL.kirim = t; AL.tKirim = kini; fetch("/api/gerak", { method:"POST", body:JSON.stringify({token, kode:window.kodeRoom, m}), signal:AbortSignal.timeout(4000) }).catch(() => { AL.kirim = ""; }).then(() => AL.jalan--);
 }, 60);
 
@@ -79,7 +89,7 @@ let papanBatu = {};
 function lantai(x, L, T, a, b) { x.fillStyle = a; x.fillRect(0, 0, L, T); x.fillStyle = b; for (let i = 0; i < L/10; i++) for (let j = i%2; j < T/10; j += 2) x.fillRect(i*10, j*10, 10, 10); }
 function putaranGambar(w) {
   requestAnimationFrame(putaranGambar); const dt = Math.min(.05, (w-wLalu)/1000); wLalu = w; if (!mainAksi()) { ramal = null; serpih = []; return; } const c = $("panggung").querySelector(".layarA canvas"); if (!c) return; const I = antara(), x = siapkanKanvas(c), g = state.game;
-  if (!I) { x.fillStyle = "#22304d"; x.fillRect(0, 0, 100, 110); return; }
+  if (!I) { x.fillStyle = "#22304d"; x.fillRect(0, 0, 100, 110); AL.kosong = (AL.kosong || 0)+dt; if (AL.kosong > .8) tulisTengah(x, "Menyambungkan...", 100, 110, 8); return; } AL.kosong = 0;
   hitungMasukan(ramal || { x:I.akhir.b[saya][0], y:I.akhir.b[saya][1] }); const a3 = gambar3(c, g, I, dt), T = a3 ? a3.tinggi : 110; if (!a3) { x.save(); if (guncang > 0) { if (!tenang) x.translate((Math.random()-.5)*guncang*2, (Math.random()-.5)*guncang*2); guncang -= dt*3; } LUKIS[g](x, I, dt); gambarSerpih(x, dt); x.restore(); }
   const h = I.akhir.h; if (AL.tunggu) tulisTengah(x, "Menunggu dia", 100, T, 11); else if (h) { tulisTengah(x, h, 100, T*.92, 30); if (h !== AL.h) nada(520, 0, .12, .14); } else if (AL.h) nada(1040, 0, .25, .16); AL.h = AL.tunggu ? 0 : h;
 }

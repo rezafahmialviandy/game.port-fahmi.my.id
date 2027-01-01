@@ -46,7 +46,7 @@ function putarL(w) {
   }
   lihatL(); angkaL();
 }
-antara = function () { if (!LK.b) return null; const f = LK.tunda > 0 || LK.mode !== "main" ? 1 : LK.sisa/LANGKAH; LK.b.w = performance.now()+45+(1-f)*LANGKAH*1000; return { a:LK.a, b:LK.b, f, akhir:LK.b }; };
+if (MAINL[satuL]) antara = function () { if (!LK.b) return null; const f = LK.tunda > 0 || LK.mode !== "main" ? 1 : LK.sisa/LANGKAH; LK.b.w = performance.now()+45+(1-f)*LANGKAH*1000; return { a:LK.a, b:LK.b, f, akhir:LK.b }; };
 function mulaiL(l = 0) {
   LK.d = LK.G.baru(); LK.l = l; if (l) LK.d.gel = l+1; [0,1].forEach(i => LK.G.aksi(LK.d, { tipe:"siap" }, i)); segarL();
 }
